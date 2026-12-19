@@ -1,0 +1,64 @@
+name: CD Pipeline
+
+on:
+  push:
+    branches: [ main, dev ]
+  workflow_dispatch:
+    inputs:
+      deploy_env:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  test:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run unit tests
+        run: echo "Running CD test stage..."
+
+  build:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Simulate Docker build & push
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKER_TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        run: |
+          echo "Building image for user: $DOCKER_USERNAME"
+          echo "Build complete."
+
+  deploy-staging:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: self-hosted
+    environment: staging
+    steps:
+      - name: Deploy to staging
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          echo "Deploying to staging server $DEPLOY_USER@$DEPLOY_HOST..."
+          echo "Staging deployment complete."
+
+  deploy-production:
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: self-hosted
+    steps:
+      - name: Deploy to production (manual)
+        run: |
+          echo "Manual deploy triggered for: ${{ github.event.inputs.deploy_env }}"
+          echo "Production deployment complete."

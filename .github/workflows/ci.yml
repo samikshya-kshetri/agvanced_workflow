@@ -1,0 +1,22 @@
+name: CI Matrix
+
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-matrix:
+    runs-on: self-hosted
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run test for Python ${{ matrix.python-version }}
+        run: |
+          echo "Running tests on Python ${{ matrix.python-version }}"
+          python3 --version
